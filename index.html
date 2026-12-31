@@ -49,7 +49,7 @@ section{position:relative;min-height:100vh;display:flex;flex-direction:column;ju
 <style>
 #reel{min-height:0;padding:40px 0}
 #strip{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;padding:0 16px}
-#strip img{height:min(52vh,420px);width:auto;flex:none;border-radius:18px;border:1px solid #2a5a94}
+#strip a{display:block}#strip img{height:min(52vh,420px);width:auto;flex:none;border-radius:18px;border:1px solid #2a5a94}
 </style>
 <section id="reel">
   <div class="z"><h2 style="padding:0 max(9vw,26px)">Out with the Culture</h2>
@@ -267,6 +267,19 @@ st.addEventListener('pointerover',over);st.addEventListener('pointerdown',over);
 (function roll(){const now=performance.now(),dt=Math.min(100,now-prev);prev=now;const half=(st.scrollWidth+16-32)/2;
   if(!still&&!held){x=Math.abs(x-st.scrollLeft)>3?st.scrollLeft:x;x+=dt*.11;if(x>=half)x-=half;st.scrollLeft=x}
   requestAnimationFrame(roll)})();
+/* Instagram feed via Behold; the photos above stay if it can't load */
+fetch('https://feeds.behold.so/RCA8HkDMtCPQfEdV9vNd').then(r=>r.ok?r.json():Promise.reject()).then(data=>{
+  const posts=(data.posts||data).filter(p=>p.sizes?.medium?.mediaUrl&&/^https:\/\/(www\.)?instagram\.com\//.test(p.permalink));
+  if(posts.length<3)return;
+  const make=copy=>posts.map(p=>{const m=p.sizes.medium,l=document.createElement('a'),i=new Image(m.width,m.height);
+    l.href=p.permalink;l.target='_blank';l.rel='noopener';l.style.flex='none';
+    i.src=m.mediaUrl;i.alt=copy?'':(p.prunedCaption||'Instagram post from Cloud Culture').slice(0,120);
+    if(copy){l.tabIndex=-1;l.setAttribute('aria-hidden','true')}
+    l.append(i);
+    if(p.mediaType==='VIDEO'){l.style.position='relative';l.insertAdjacentHTML('beforeend','<span style="position:absolute;left:12px;bottom:12px;background:#000a;color:#fff;border-radius:20px;padding:4px 12px;font-size:13px">▶ Video</span>')}
+    return l});
+  st.replaceChildren(...make(false),...make(true));x=0;st.scrollLeft=0;
+}).catch(()=>{});
 /* floating button */
 addEventListener('scroll',()=>{const b=$('book').getBoundingClientRect();
   $('now').classList.toggle('off',scrollY<innerHeight*.6||b.top<innerHeight*.8||($('partner').getBoundingClientRect().top<innerHeight*.6&&$('partner').getBoundingClientRect().bottom>innerHeight*.5))},{passive:true});
