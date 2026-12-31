@@ -265,7 +265,7 @@ const over=e=>held=e.pointerType!=='mouse'&&e.target.tagName==='IMG',off=()=>hel
 st.addEventListener('pointerover',over);st.addEventListener('pointerdown',over);
 ['pointerleave','pointerup','pointercancel','touchend','touchcancel'].forEach(n=>st.addEventListener(n,e=>{if(n==='pointerup'&&e.pointerType==='mouse')return;off()}));
 (function roll(){const now=performance.now(),dt=Math.min(100,now-prev);prev=now;const half=(st.scrollWidth+16-32)/2;
-  if(!still&&!held){x=Math.abs(x-st.scrollLeft)>3?st.scrollLeft:x;x+=dt*.11;if(x>=half)x-=half;st.scrollLeft=x}
+  if(!still&&!held&&$('player')?.hidden!==false){x=Math.abs(x-st.scrollLeft)>3?st.scrollLeft:x;x+=dt*.11;if(x>=half)x-=half;st.scrollLeft=x}
   requestAnimationFrame(roll)})();
 /* Instagram feed via Behold; the photos above stay if it can't load */
 fetch('https://feeds.behold.so/RCA8HkDMtCPQfEdV9vNd').then(r=>r.ok?r.json():Promise.reject()).then(data=>{
@@ -276,6 +276,7 @@ fetch('https://feeds.behold.so/RCA8HkDMtCPQfEdV9vNd').then(r=>r.ok?r.json():Prom
     i.src=m.mediaUrl;i.alt=copy?'':(p.prunedCaption||'Instagram post from Cloud Culture').slice(0,120);
     if(copy){l.tabIndex=-1;l.setAttribute('aria-hidden','true')}
     l.append(i);
+    if(p.mediaType==='VIDEO'&&/^https:\/\//.test(p.mediaUrl||''))l.onclick=e=>{e.preventDefault();play(p,m.mediaUrl)};
     if(p.mediaType==='VIDEO'){l.style.position='relative';l.insertAdjacentHTML('beforeend','<span style="position:absolute;left:12px;bottom:12px;background:#000a;color:#fff;border-radius:20px;padding:4px 12px;font-size:13px">▶ Video</span>')}
     return l});
   st.replaceChildren(...make(false),...make(true));x=0;st.scrollLeft=0;
@@ -313,5 +314,26 @@ addEventListener('scroll',mark,{passive:true});mark();
 </script>
 <style>@media(max-width:480px){#top{gap:0;padding:5px 3px}#top a{font-size:12px;padding:7px 5px}#top a:first-child{padding:3px}#top img{width:24px;height:24px}}</style>
 <script>document.querySelectorAll('.pick').forEach(a=>a.addEventListener('click',()=>$('sv').value=a.dataset.s));</script>
+<style>
+#player{position:fixed;inset:0;z-index:18;background:#04101fee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
+#player[hidden]{display:none}
+#vid{max-width:min(100%,520px);max-height:76vh;border-radius:16px;background:#000}
+#player a{color:#fff}#shut{margin:0}
+</style>
+<div id="player" role="dialog" aria-modal="true" aria-label="Video player" hidden>
+  <button class="btn" id="shut" type="button">Close ✕</button>
+  <video id="vid" controls playsinline></video>
+  <a id="vig" target="_blank" rel="noopener">View on Instagram</a>
+</div>
+<script>
+let opener=null;
+function play(p,poster){opener=document.activeElement;const v=$('vid');$('vig').textContent='View on Instagram';
+  v.poster=poster;v.src=p.mediaUrl;$('vig').href=p.permalink;$('player').hidden=false;document.body.style.overflow='hidden';
+  v.play().catch(()=>{});$('shut').focus()}
+function stop(){const v=$('vid');v.pause();v.removeAttribute('src');v.load();$('player').hidden=true;document.body.style.overflow='';opener?.focus({preventScroll:true})}
+$('shut').onclick=stop;$('player').onclick=e=>{if(e.target===$('player'))stop()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('player').hidden)stop()});
+$('vid').onerror=()=>{if($('vid').getAttribute('src'))$('vig').textContent="This video can't play here. Watch it on Instagram"};
+</script>
 </body>
 </html>
